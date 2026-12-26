@@ -1,0 +1,132 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "0. Launch 3D Ultra-HD Dashboard",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/dashboard.py",
+      "args": ["--port", "8050"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "1. Run Tests (pytest)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-v"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "2. IK Baseline: FetchReach + GIF",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evaluate.py",
+      "args": [
+        "--baseline", "ik",
+        "--env", "FetchReach-v4",
+        "--episodes", "20",
+        "--record", "results/ik_reach.gif"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "3. IK Baseline: FetchPickAndPlace",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evaluate.py",
+      "args": [
+        "--baseline", "ik",
+        "--env", "FetchPickAndPlace-v4",
+        "--episodes", "20",
+        "--record", "results/ik_pickplace.gif"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "4. Train FetchReach (SAC + HER)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/train.py",
+      "args": ["--config", "configs/fetch_reach_sac.yaml", "--seed", "0"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "5. Train FetchPush (SAC + HER)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/train.py",
+      "args": ["--config", "configs/fetch_push_sac_her.yaml", "--seed", "0"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "6. Train FetchPickAndPlace (TQC + HER)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/train.py",
+      "args": ["--config", "configs/fetch_pick_place_tqc_her.yaml", "--seed", "0"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "7. Train FetchPickAndPlace (Curriculum + DR)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/train.py",
+      "args": ["--config", "configs/fetch_pick_place_curriculum.yaml", "--seed", "0"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "8. Evaluate + Robustness (FetchReach SAC+HER)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evaluate.py",
+      "args": [
+        "--model", "runs/FetchReach-v4/sac_her/seed0/best_model.zip",
+        "--env", "FetchReach-v4",
+        "--algo", "sac",
+        "--episodes", "30",
+        "--robustness"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "9. Plot Learning Curves (FetchReach)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/plot_results.py",
+      "args": [
+        "--env", "FetchReach-v4",
+        "--stat", "iqm",
+        "--ci", "bootstrap",
+        "--out", "results/FetchReach-v4.png"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "10. Optuna Tune (FetchReach)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tune.py",
+      "args": [
+        "--env", "FetchReach-v4",
+        "--algo", "tqc",
+        "--her",
+        "--trials", "5",
+        "--steps", "20000"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "11. Full Ablation Pipeline (FetchReach)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_experiments.py",
+      "args": [
+        "--env", "FetchReach-v4",
+        "--steps", "50000",
+        "--seeds", "0", "1"
+      ],
+      "console": "integratedTerminal"
+    }
+  ]
+}

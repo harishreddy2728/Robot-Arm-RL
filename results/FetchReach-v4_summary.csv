@@ -1,0 +1,4 @@
+variant,n_seeds,max_steps,final_success_mean,final_success_std,final_success_iqm,best_success_mean,best_success_std,steps_to_80pct
+ppo,1,32500,0.0,0.0,0.0,0.05000000074505806,0.0,
+sac,1,25000,0.05000000074505806,0.0,0.05000000074505806,0.05000000074505806,0.0,
+sac_her,1,25000,0.5,0.0,0.5,0.949999988079071,0.0,22500

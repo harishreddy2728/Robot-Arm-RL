@@ -1,0 +1,223 @@
+{
+  "env_id": "FetchReach-v4",
+  "policy_label": "SAC",
+  "episodes_per_level": 20,
+  "nominal": {
+    "episodes": 20,
+    "success_rate": 0.95,
+    "success_std": 0.21794494717703372,
+    "mean_return": -2.85,
+    "std_return": 2.920188350089768,
+    "mean_ep_length": 50.0,
+    "mean_final_goal_dist": 0.02360236840978939,
+    "mean_action_jerk": 0.046549254063042375
+  },
+  "sweeps": {
+    "obs_noise_std": [
+      {
+        "level": 0.0,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 0.005,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.65,
+        "std_return": 2.197157254271983,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.024271482109859632,
+        "mean_action_jerk": 0.2710470836710301
+      },
+      {
+        "level": 0.01,
+        "episodes": 20,
+        "success_rate": 0.9,
+        "success_std": 0.30000000000000004,
+        "mean_return": -3.35,
+        "std_return": 2.903015673398957,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02601686702638254,
+        "mean_action_jerk": 0.6702685510009178
+      },
+      {
+        "level": 0.02,
+        "episodes": 20,
+        "success_rate": 0.9,
+        "success_std": 0.30000000000000004,
+        "mean_return": -6.75,
+        "std_return": 4.978704650810289,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.03022949990745665,
+        "mean_action_jerk": 1.3941055958704962
+      },
+      {
+        "level": 0.04,
+        "episodes": 20,
+        "success_rate": 0.85,
+        "success_std": 0.3570714214271425,
+        "mean_return": -15.75,
+        "std_return": 8.395683414707822,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.039025866933335866,
+        "mean_action_jerk": 2.33412850717234
+      }
+    ],
+    "mass_scale": [
+      {
+        "level": 0.5,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 1.0,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 2.0,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 4.0,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      }
+    ],
+    "friction_scale": [
+      {
+        "level": 0.4,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 0.7,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 1.0,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 1.5,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 2.0,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      }
+    ],
+    "action_noise_std": [
+      {
+        "level": 0.0,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.85,
+        "std_return": 2.920188350089768,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.02360236840978939,
+        "mean_action_jerk": 0.046549254063042375
+      },
+      {
+        "level": 0.05,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -2.65,
+        "std_return": 2.127792283095321,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.024263830365054667,
+        "mean_action_jerk": 0.08255632128971047
+      },
+      {
+        "level": 0.1,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -3.0,
+        "std_return": 3.3166247903554,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.025127578063574595,
+        "mean_action_jerk": 0.18807101597811562
+      },
+      {
+        "level": 0.2,
+        "episodes": 20,
+        "success_rate": 0.95,
+        "success_std": 0.21794494717703372,
+        "mean_return": -3.35,
+        "std_return": 4.162631379308045,
+        "mean_ep_length": 50.0,
+        "mean_final_goal_dist": 0.027447137349771538,
+        "mean_action_jerk": 0.5972268501566723
+      }
+    ]
+  }
+}
