@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fetch 7-DoF Robot Arm RL — Ultra-HD 3D Studio</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/static/vendor/three.module.min.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #060911;
+      --panel: #0d1421;
+      --panel-2: #121c2e;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #10b981;
+      --ghost: #c084fc;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 20% 0%, #101b30 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(6, 9, 17, 0.88);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.85);
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
+    .brand span { font-size: 11.5px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 11px; font-family: var(--font-mono);
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--accent);
+    }
+    button, select, input {
+      font-family: inherit; color: var(--text);
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; outline: none;
+    }
+    button { cursor: pointer; transition: all 0.15s ease; font-weight: 600; }
+    button:hover { border-color: var(--accent); background: #1a2942; }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: transparent; color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.1); }
+    button.danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    button.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 16px 22px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: linear-gradient(180deg, rgba(18, 28, 46, 0.92), rgba(13, 20, 33, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+    }
+    .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .kpi-value { font-size: 23px; font-weight: 700; margin-top: 5px; font-family: var(--font-mono); }
+    .kpi-sub { font-size: 11px; color: var(--accent-2); margin-top: 2px; }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(350px, 0.9fr);
+      gap: 16px;
+    }
+    @media (max-width: 1160px) { .studio-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.38);
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(18, 28, 46, 0.7); flex-wrap: wrap; gap: 8px;
+    }
+    .card-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+    .viewport-wrap {
+      position: relative;
+      height: 575px;
+      background: radial-gradient(circle at 50% 35%, #16233b 0%, #05080f 85%);
+    }
+    #threeCanvas { width: 100%; height: 100%; display: block; }
+
+    .hud-top-left {
+      position: absolute; top: 14px; left: 14px;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .hud-box {
+      background: rgba(6, 9, 17, 0.74);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      min-width: 255px;
+    }
+    .hud-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 10px; font-weight: 700;
+    }
+    .badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .badge-seek { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+
+    .hud-bottom-right {
+      position: absolute; bottom: 14px; right: 14px;
+      display: flex; gap: 5px; flex-wrap: wrap; max-width: 92%;
+    }
+    .hud-bottom-right button {
+      background: rgba(6, 9, 17, 0.8); backdrop-filter: blur(8px);
+      font-size: 11px; padding: 5px 8px;
+    }
+
+    .playback-bar {
+      display: flex; align-items: center; gap: 9px;
+      padding: 10px 15px; border-top: 1px solid var(--border);
+      background: rgba(9, 14, 25, 0.92); flex-wrap: wrap;
+    }
+    .playback-bar input[type="range"] { flex: 1; min-width: 130px; padding: 0; accent-color: var(--accent); }
+
+    .sim-controls {
+      padding: 13px 15px;
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: 675px; overflow-y: auto;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 11px; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 8px; font-size: 12px;
+    }
+    .toggle-row input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+
+    .sub-box {
+      padding: 9px 10px;
+      background: rgba(8, 13, 24, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .action-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .action-bar-item {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 5px; text-align: center;
+      font-family: var(--font-mono); font-size: 10.5px;
+    }
+    .bar-track { height: 5px; background: #070b13; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); width: 50%; transition: width 0.08s linear; }
+
+    .joint-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-family: var(--font-mono); font-size: 10.5px; }
+    .joint-chip {
+      display: flex; justify-content: space-between;
+      padding: 4px 7px; background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 6px;
+    }
+
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .analytics-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+    @media (max-width: 1120px) { .analytics-grid { grid-template-columns: 1fr; } }
+
+    canvas.chart-canvas { width: 100%; height: 360px; display: block; }
+    canvas.spark-canvas { width: 100%; height: 115px; display: block; }
+    canvas.rob-canvas { width: 100%; height: 240px; display: block; }
+
+    .rob-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 11px; border-bottom: 1px solid var(--border); text-align: left; }
+    th {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); background: rgba(18, 28, 46, 0.5);
+    }
+    td.mono { font-family: var(--font-mono); }
+
+    .media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+    .media-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .media-card img, .media-card video { width: 100%; display: block; background: #05080f; max-height: 340px; object-fit: contain; }
+    .media-meta { padding: 9px 12px; font-size: 11.5px; display: flex; justify-content: space-between; color: var(--muted); }
+
+    pre.code-box {
+      margin: 0; padding: 12px; background: #070b14;
+      border-radius: 8px; border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 11px;
+      overflow: auto; max-height: 310px; color: #cbd5e1;
+      line-height: 1.45;
+    }
+    .chart-wrap { position: relative; }
+    .tooltip-box {
+      position: absolute; pointer-events: none; display: none;
+      background: rgba(6, 9, 17, 0.92); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px; padding: 8px 10px; font-family: var(--font-mono); font-size: 11px;
+      z-index: 15; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .empty-state { padding: 26px; text-align: center; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Fetch 7-DoF Robot Arm RL — Ultra-HD 3D Studio</h1>
+        <span>ACES PBR + UnrealBloom · MuJoCo CAD Twin · Policy Duel · Live Job Studio</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="pill" id="renderQualityBadge">UHD WebGL2</span>
+      <select id="qualitySelect" title="3D Render Resolution">
+        <option value="1">HD (1x DPR)</option>
+        <option value="2" selected>Ultra-HD (2x DPR)</option>
+        <option value="3">4K Supersample (3x)</option>
+      </select>
+      <button id="captureBtn" title="Download 3D Frame PNG">Snapshot PNG</button>
+      <button id="refreshBtn">Refresh Results</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="studio-grid">
+      <!-- 3D ULTRA-HD DIGITAL TWIN -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">3D MuJoCo Digital Twin (Real CAD Meshes + PBR Post-Processing)</div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <span class="pill" id="rolloutControllerBadge">Analytical IK + FSM</span>
+            <span class="pill" id="ghostControllerBadge" style="display:none; color:#d8b4fe; border-color:rgba(192,132,252,0.4);">Ghost: IK</span>
+            <span class="pill" id="fpsBadge">60 FPS</span>
+          </div>
+        </div>
+        <div class="viewport-wrap">
+          <canvas id="threeCanvas"></canvas>
+          <div class="hud-top-left">
+            <div class="hud-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <strong id="hudTask">FetchPickAndPlace-v4</strong>
+                <span class="hud-badge badge-seek" id="hudStatus">TRACKING</span>
+              </div>
+              <div>Step: <span id="hudStep">0 / 50</span> | Return: <span id="hudReturn">0.00</span></div>
+              <div>Goal Dist: <span id="hudDist">0.00 cm</span> | EE Speed: <span id="hudSpeed">0.00 m/s</span></div>
+              <div>EE Pos: <span id="hudGrip">[0.00, 0.00, 0.00]</span></div>
+              <div id="hudGhostLine" style="display:none; color:#d8b4fe; margin-top:2px;">
+                Ghost Dist: <span id="hudGhostDist">0.00 cm</span> | Ret: <span id="hudGhostReturn">0.00</span>
+              </div>
+            </div>
+          </div>
+          <div class="hud-bottom-right">
+            <button data-cam="studio" class="active">Studio 3/4</button>
+            <button data-cam="front">Front</button>
+            <button data-cam="top">Top-Down</button>
+            <button data-cam="gripper">Close-Up</button>
+            <button id="toggleBloomBtn" class="active">Bloom FX</button>
+            <button id="toggleTrailBtn" class="active">EE Trail</button>
+            <button id="toggleForceBtn" class="active">Action Vector</button>
+            <button id="toggleZoneBtn" class="active">Workspace</button>
+            <button id="toggleOrbitBtn">Auto-Orbit</button>
+          </div>
+        </div>
+        <div class="playback-bar">
+          <button id="playPauseBtn" class="primary">Pause</button>
+          <button id="stepBackBtn">&lt;</button>
+          <button id="stepFwdBtn">&gt;</button>
+          <input type="range" id="frameScrubber" min="0" max="50" value="0" />
+          <span style="font-family:var(--font-mono); font-size:12px;" id="scrubberLabel">t = 0</span>
+          <select id="speedSelect">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- SIMULATION, DUEL & TELEMETRY PANEL -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Simulator, Policy Duel & Live Telemetry</div>
+        </div>
+        <div class="sim-controls">
+          <div class="row-2">
+            <div class="field">
+              <label>Task Environment</label>
+              <select id="simTaskSelect">
+                <option value="FetchPickAndPlace-v4" selected>FetchPickAndPlace-v4</option>
+                <option value="FetchPush-v4">FetchPush-v4</option>
+                <option value="FetchReach-v4">FetchReach-v4</option>
+                <option value="FetchSlide-v4">FetchSlide-v4</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Episode Seed</label>
+              <input type="number" id="simSeedInput" value="0" min="0" max="9999" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Primary Policy (Full PBR)</label>
+            <select id="simControllerSelect">
+              <option value="ik">Analytical IK + FSM Baseline</option>
+            </select>
+          </div>
+
+          <div class="toggle-row">
+            <span>Enable 3D Policy Duel (Ghost Overlay)</span>
+            <input type="checkbox" id="duelToggle" />
+          </div>
+          <div class="field" id="ghostPickerWrap" style="display:none;">
+            <label style="color:#d8b4fc;">Ghost Policy (Hologram Overlay)</label>
+            <select id="ghostControllerSelect">
+              <option value="ik">Analytical IK + FSM Baseline</option>
+            </select>
+          </div>
+
+          <div class="toggle-row">
+            <span>Custom 3D Target Coordinates</span>
+            <input type="checkbox" id="customGoalToggle" />
+          </div>
+          <div class="sub-box" id="customGoalBox" style="display:none;">
+            <div class="row-3">
+              <div class="field">
+                <label>X <span id="gxVal">1.35</span></label>
+                <input type="range" id="gxSlider" min="1.05" max="1.52" step="0.01" value="1.35" />
+              </div>
+              <div class="field">
+                <label>Y <span id="gyVal">0.75</span></label>
+                <input type="range" id="gySlider" min="0.48" max="1.02" step="0.01" value="0.75" />
+              </div>
+              <div class="field">
+                <label>Z <span id="gzVal">0.56</span></label>
+                <input type="range" id="gzSlider" min="0.425" max="0.82" step="0.01" value="0.56" />
+              </div>
+            </div>
+          </div>
+
+          <div class="row-3">
+            <div class="field">
+              <label>Mass <span id="massVal">1.0x</span></label>
+              <input type="range" id="massSlider" min="0.5" max="4.0" step="0.25" value="1.0" />
+            </div>
+            <div class="field">
+              <label>Friction <span id="fricVal">1.0x</span></label>
+              <input type="range" id="fricSlider" min="0.4" max="2.0" step="0.2" value="1.0" />
+            </div>
+            <div class="field">
+              <label>Noise <span id="noiseVal">0.00m</span></label>
+              <input type="range" id="noiseSlider" min="0" max="0.04" step="0.005" value="0.0" />
+            </div>
+          </div>
+
+          <button id="runSimBtn" class="primary" style="width:100%; padding:9px;">
+            Simulate Real MuJoCo Episode in 3D
+          </button>
+
+          <div>
+            <div style="font-size:10.5px; text-transform:uppercase; color:var(--muted); letter-spacing:0.06em; margin-bottom:4px;">
+              Episode Distance (cm) &amp; EE Speed
+            </div>
+            <canvas id="sparkCanvas" class="spark-canvas"></canvas>
+          </div>
+
+          <div>
+            <div style="font-size:10.5px; text-transform:uppercase; color:var(--muted); letter-spacing:0.06em; margin-bottom:4px;">
+              4-DoF Command Vector
+            </div>
+            <div class="action-bars">
+              <div class="action-bar-item">dX <span id="act0">0.00</span><div class="bar-track"><div class="bar-fill" id="bar0"></div></div></div>
+              <div class="action-bar-item">dY <span id="act1">0.00</span><div class="bar-track"><div class="bar-fill" id="bar1"></div></div></div>
+              <div class="action-bar-item">dZ <span id="act2">0.00</span><div class="bar-track"><div class="bar-fill" id="bar2"></div></div></div>
+              <div class="action-bar-item">Grip <span id="act3">0.00</span><div class="bar-track"><div class="bar-fill" id="bar3"></div></div></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:10.5px; text-transform:uppercase; color:var(--muted); letter-spacing:0.06em; margin-bottom:5px;">
+              7-DoF Joint Positions (rad / m)
+            </div>
+            <div class="joint-grid" id="jointGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS, ROBUSTNESS, MEDIA & LIVE TRAINING TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-learning">Learning Curves &amp; Leaderboard</button>
+      <button class="tab-btn" data-tab="tab-robustness">OOD Robustness Comparison</button>
+      <button class="tab-btn" data-tab="tab-media">Plots, GIFs &amp; Videos</button>
+      <button class="tab-btn" data-tab="tab-jobs">Live Training &amp; Eval Studio</button>
+      <button class="tab-btn" data-tab="tab-configs">Configs &amp; Checkpoints</button>
+    </div>
+
+    <section class="tab-panel active" id="tab-learning">
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Multi-Seed Learning Curves (95% Bootstrap CI)</div>
+            <div style="display:flex; gap:8px;">
+              <select id="envAnalyticsSelect"></select>
+              <select id="statSelect">
+                <option value="mean" selected>Mean</option>
+                <option value="iqm">IQM</option>
+              </select>
+            </div>
+          </div>
+          <div class="chart-wrap" style="padding:12px;">
+            <canvas id="learningCanvas" class="chart-canvas"></canvas>
+            <div id="learningTooltip" class="tooltip-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Variant Leaderboard</div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Variant</th><th>Seeds</th><th>Final Success</th><th>IQM</th><th>Best</th><th>Steps &ge;80%</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody"></tbody>
+            </table>
+          </div>
+          <div style="padding:12px 16px;" id="summaryTablePreview"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-robustness">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">OOD Robustness Comparison Charts &amp; Breakdown</div>
+          <select id="robustnessSelect"></select>
+        </div>
+        <div style="padding:16px;">
+          <div class="rob-charts-grid" id="robustnessChartsGrid"></div>
+          <div id="robustnessTablesContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-media">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Generated Plots, Rollout GIFs &amp; Videos (results/)</div>
+        </div>
+        <div style="padding:16px;">
+          <div class="media-grid" id="mediaGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-jobs">
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Launch Training or Robustness Job</div>
+            <span class="pill" id="jobStatusBadge">idle</span>
+          </div>
+          <div style="padding:16px; display:flex; flex-direction:column; gap:14px;">
+            <div class="sub-box">
+              <strong style="font-size:12px;">Train New RL Policy</strong>
+              <div class="row-3">
+                <div class="field">
+                  <label>Task</label>
+                  <select id="jobTrainEnv">
+                    <option value="FetchReach-v4">FetchReach-v4</option>
+                    <option value="FetchPush-v4">FetchPush-v4</option>
+                    <option value="FetchPickAndPlace-v4">FetchPickAndPlace-v4</option>
+                    <option value="FetchSlide-v4">FetchSlide-v4</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Algorithm</label>
+                  <select id="jobTrainAlgo">
+                    <option value="tqc">TQC (SOTA)</option>
+                    <option value="sac">SAC</option>
+                    <option value="td3">TD3</option>
+                    <option value="ppo">PPO</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Timesteps</label>
+                  <input type="number" id="jobTrainSteps" value="20000" min="1000" step="5000" />
+                </div>
+              </div>
+              <div class="row-3">
+                <div class="field"><label>Seed</label><input type="number" id="jobTrainSeed" value="0" min="0" /></div>
+                <div class="field"><label>Vec Envs</label><input type="number" id="jobTrainEnvs" value="4" min="1" max="16" /></div>
+                <div class="toggle-row" style="margin-top:16px;"><span>HER</span><input type="checkbox" id="jobTrainHer" checked /></div>
+              </div>
+              <div class="row-2">
+                <div class="toggle-row"><span>Curriculum</span><input type="checkbox" id="jobTrainCurr" /></div>
+                <div class="toggle-row"><span>Domain Rand</span><input type="checkbox" id="jobTrainDr" /></div>
+              </div>
+              <button id="startTrainBtn" class="primary">Start Training Job</button>
+            </div>
+
+            <div class="sub-box">
+              <strong style="font-size:12px;">Run OOD Robustness Sweep / GIF Evaluation</strong>
+              <div class="row-3">
+                <div class="field">
+                  <label>Task</label>
+                  <select id="jobEvalEnv">
+                    <option value="FetchReach-v4">FetchReach-v4</option>
+                    <option value="FetchPush-v4">FetchPush-v4</option>
+                    <option value="FetchPickAndPlace-v4">FetchPickAndPlace-v4</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Policy</label>
+                  <select id="jobEvalPolicy">
+                    <option value="ik">Analytical IK Baseline</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Episodes</label>
+                  <input type="number" id="jobEvalEps" value="15" min="3" max="100" />
+                </div>
+              </div>
+              <div class="row-2">
+                <button id="startRobBtn">Run Robustness Sweep</button>
+                <button id="startGifBtn">Record Annotated GIF</button>
+              </div>
+            </div>
+
+            <button id="stopJobBtn" class="danger" style="display:none;">Stop Running Job</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Live Job Console Output</div>
+            <span class="pill" id="jobElapsedBadge">—</span>
+          </div>
+          <div style="padding:14px;">
+            <pre class="code-box" id="jobLogBox" style="max-height:430px; min-height:360px;">No active background job. Launch training or evaluation from the left panel.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-configs">
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Saved Checkpoints (runs/)</div></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Task</th><th>Variant</th><th>Seed</th><th>File</th><th>Algo</th><th>Size</th></tr></thead>
+              <tbody id="checkpointsBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">YAML Preset Inspector (configs/)</div>
+            <select id="presetSelect"></select>
+          </div>
+          <div style="padding:14px;">
+            <pre class="code-box" id="presetCode"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from '/static/vendor/OrbitControls.js';
+    import { RoomEnvironment } from '/static/vendor/RoomEnvironment.js';
+    import { EffectComposer } from '/static/vendor/EffectComposer.js';
+    import { RenderPass } from '/static/vendor/RenderPass.js';
+    import { UnrealBloomPass } from '/static/vendor/UnrealBloomPass.js';
+    import { OutputPass } from '/static/vendor/OutputPass.js';
+
+    const PALETTE = ['#38bdf8', '#10b981', '#f59e0b', '#c084fc', '#fb7185', '#22d3ee'];
+
+    let overviewData = null;
+    let sceneCache = {};
+    let currentRollout = null;
+    let ghostRollout = null;
+    let currentStep = 0;
+    let isPlaying = true;
+    let playAccumulator = 0;
+    let showTrail = true;
+    let showBloom = true;
+    let showForce = true;
+    let showZone = true;
+    let autoOrbit = false;
+    let lastLearningPlotMeta = null;
+
+    // --- Procedural Surface Micro-Textures ---
+    function makeBrushedTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y++) {
+        const v = 115 + Math.floor(Math.random() * 28);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(0, y, 256, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    function makeTableTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e2736';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 512; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(4, 4, 504, 504);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    const brushedRoughTex = makeBrushedTexture();
+    const tableMapTex = makeTableTexture();
+
+    // --- Three.js Ultra-HD PBR + Post-Processing Composer ---
+    const canvas = document.getElementById('threeCanvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#060a13');
+    scene.fog = new THREE.FogExp2('#060a13', 0.12);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.05, 30);
+    camera.position.set(2.42, 1.48, -1.18);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(1.14, 0.54, -0.75);
+    controls.update();
+
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.28, 0.45, 0.82);
+    const outputPass = new OutputPass();
+    composer.addPass(renderPass);
+    composer.addPass(bloomPass);
+    composer.addPass(outputPass);
+
+    // Three-point Studio Lighting
+    scene.add(new THREE.HemisphereLight('#c4e0ff', '#0f172a', 0.55));
+    const keyLight = new THREE.DirectionalLight('#fff6eb', 2.45);
+    keyLight.position.set(2.5, 3.3, 1.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 8;
+    const sd = 1.65;
+    keyLight.shadow.camera.left = -sd; keyLight.shadow.camera.right = sd;
+    keyLight.shadow.camera.top = sd; keyLight.shadow.camera.bottom = -sd;
+    keyLight.shadow.bias = -0.0004;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight('#38bdf8', 1.35);
+    rimLight.position.set(-1.6, 2.1, -2.2);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.PointLight('#10b981', 0.75, 4.5);
+    fillLight.position.set(1.3, 0.95, -0.05);
+    scene.add(fillLight);
+
+    // Lab Floor + Precision Grid
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 16),
+      new THREE.MeshStandardMaterial({ color: '#090e1a', roughness: 0.38, metalness: 0.42 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(10, 40, 0x38bdf8, 0x1e293b);
+    grid.position.y = 0.001;
+    grid.material.opacity = 0.28;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    const worldRoot = new THREE.Group();
+    worldRoot.rotation.x = -Math.PI / 2;
+    scene.add(worldRoot);
+
+    const geomMeshes = new Map();
+    const ghostMeshes = new Map();
+
+    // Workspace Reachability Dome & Laser Scan Ring
+    const workspaceGroup = new THREE.Group();
+    const domeGeo = new THREE.SphereGeometry(0.45, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    const domeWire = new THREE.LineSegments(
+      new THREE.WireframeGeometry(domeGeo),
+      new THREE.LineBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.11 })
+    );
+    domeWire.rotation.x = Math.PI / 2;
+    domeWire.position.set(1.30, 0.75, 0.425);
+    const scanRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.28, 0.286, 64),
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
+    );
+    scanRing.position.set(1.30, 0.75, 0.402);
+    workspaceGroup.add(domeWire, scanRing);
+    worldRoot.add(workspaceGroup);
+
+    // Target Sphere + Emissive Aura
+    const targetGroup = new THREE.Group();
+    const targetCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.022, 32, 32),
+      new THREE.MeshStandardMaterial({
+        color: '#f59e0b', emissive: '#f59e0b', emissiveIntensity: 1.6, roughness: 0.15,
+      })
+    );
+    const targetAura = new THREE.Mesh(
+      new THREE.SphereGeometry(0.05, 32, 32),
+      new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.18 })
+    );
+    targetGroup.add(targetCore, targetAura);
+    worldRoot.add(targetGroup);
+
+    // Live 3D Action Vector Arrow
+    const actionArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(1.3, 0.75, 0.55), 0.1, 0x22d3ee, 0.03, 0.015);
+    worldRoot.add(actionArrow);
+
+    // Primary & Ghost EE Trajectory Trails
+    const MAX_TRAIL = 120;
+    const trailPositions = new Float32Array(MAX_TRAIL * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.95 }));
+    worldRoot.add(trailLine);
+
+    const ghostTrailPositions = new Float32Array(MAX_TRAIL * 3);
+    const ghostTrailGeo = new THREE.BufferGeometry();
+    ghostTrailGeo.setAttribute('position', new THREE.BufferAttribute(ghostTrailPositions, 3));
+    const ghostTrailLine = new THREE.Line(ghostTrailGeo, new THREE.LineBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.85 }));
+    ghostTrailLine.visible = false;
+    worldRoot.add(ghostTrailLine);
+
+    function resizeRenderer() {
+      const wrap = canvas.parentElement;
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      const maxDpr = Number(document.getElementById('qualitySelect').value || 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+      bloomPass.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      document.getElementById('renderQualityBadge').textContent = `${Math.round(w * dpr)}×${Math.round(h * dpr)} PBR`;
+    }
+
+    window.addEventListener('resize', () => { resizeRenderer(); drawLearningChart(); drawSparkline(); renderRobustness(); });
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => resizeRenderer()).observe(canvas.parentElement);
+      new ResizeObserver(() => drawLearningChart()).observe(document.getElementById('learningCanvas').parentElement);
+    }
+    document.getElementById('qualitySelect').addEventListener('change', resizeRenderer);
+
+    function makePbrMaterial(geom, isGhost = false) {
+      if (isGhost) {
+        return new THREE.MeshPhysicalMaterial({
+          color: '#c084fc', emissive: '#9333ea', emissiveIntensity: 0.35,
+          transparent: true, opacity: 0.24, roughness: 0.2, depthWrite: false,
+        });
+      }
+      const [r, g, b, a] = geom.rgba;
+      const color = new THREE.Color(r, g, b);
+      const name = (geom.name || geom.body || '').toLowerCase();
+
+      if (name.includes('table')) {
+        return new THREE.MeshPhysicalMaterial({
+          map: tableMapTex, roughnessMap: brushedRoughTex,
+          roughness: 0.45, metalness: 0.16, clearcoat: 0.3,
+        });
+      }
+      if (name.includes('object0')) {
+        return new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color('#ef4444'), emissive: '#7f1d1d', emissiveIntensity: 0.15,
+          roughness: 0.18, metalness: 0.15, clearcoat: 0.9, clearcoatRoughness: 0.08,
+        });
+      }
+      if (name.includes('laser')) {
+        return new THREE.MeshStandardMaterial({ color: '#dbeafe', metalness: 0.92, roughness: 0.16, roughnessMap: brushedRoughTex });
+      }
+      if (name.includes('estop')) {
+        return new THREE.MeshPhysicalMaterial({ color: '#dc2626', roughness: 0.22, clearcoat: 0.85 });
+      }
+      const isBlue = b > r + 0.2;
+      return new THREE.MeshPhysicalMaterial({
+        color,
+        metalness: isBlue ? 0.58 : 0.22,
+        roughness: isBlue ? 0.22 : 0.30,
+        roughnessMap: brushedRoughTex,
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.14,
+        transparent: a < 1.0,
+        opacity: a,
+      });
+    }
+
+    async function loadScene(envId) {
+      if (!sceneCache[envId]) {
+        const res = await fetch(`/api/scene?env_id=${encodeURIComponent(envId)}`);
+        sceneCache[envId] = await res.json();
+      }
+      const sceneData = sceneCache[envId];
+
+      for (const map of [geomMeshes, ghostMeshes]) {
+        for (const mesh of map.values()) {
+          worldRoot.remove(mesh);
+          mesh.geometry.dispose();
+          mesh.material.dispose();
+        }
+        map.clear();
+      }
+
+      for (const g of sceneData.geoms) {
+        let geometry;
+        if (g.kind === 'mesh') {
+          geometry = new THREE.BufferGeometry();
+          geometry.setAttribute('position', new THREE.Float32BufferAttribute(g.vertices, 3));
+          geometry.setIndex(g.indices);
+          geometry.computeVertexNormals();
+        } else {
+          const [hx, hy, hz] = g.half_extents;
+          geometry = new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2);
+        }
+
+        const mesh = new THREE.Mesh(geometry, makePbrMaterial(g, false));
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.position.set(g.pos[0], g.pos[1], g.pos[2]);
+        mesh.quaternion.set(g.quat[0], g.quat[1], g.quat[2], g.quat[3]);
+        worldRoot.add(mesh);
+        geomMeshes.set(String(g.gid), mesh);
+
+        // Ghost duplicate for arm + object (skip static table)
+        if (!(g.name || g.body || '').toLowerCase().includes('table')) {
+          const gMesh = new THREE.Mesh(geometry.clone(), makePbrMaterial(g, true));
+          gMesh.visible = false;
+          gMesh.position.copy(mesh.position);
+          gMesh.quaternion.copy(mesh.quaternion);
+          worldRoot.add(gMesh);
+          ghostMeshes.set(String(g.gid), gMesh);
+        }
+      }
+    }
+
+    function drawSparkline() {
+      const c = document.getElementById('sparkCanvas');
+      if (!c || c.clientWidth <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = c.clientWidth, h = c.clientHeight;
+      c.width = w * dpr; c.height = h * dpr;
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      if (!currentRollout?.frames?.length) return;
+      const frames = currentRollout.frames;
+      const maxD = Math.max(10, ...frames.map(f => f.goal_dist_cm), ...(ghostRollout ? ghostRollout.frames.map(f => f.goal_dist_cm) : [0]));
+      const pad = { l: 30, r: 8, t: 10, b: 18 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      // 5cm threshold dashed line
+      const y5 = pad.t + ph * (1 - 5 / maxD);
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(pad.l, y5); ctx.lineTo(w - pad.r, y5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#34d399'; ctx.font = '9px monospace'; ctx.textAlign = 'right';
+      ctx.fillText('5cm', pad.l - 4, y5 + 3);
+
+      const plotDist = (arr, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+        arr.forEach((f, i) => {
+          const x = pad.l + (i / Math.max(1, arr.length - 1)) * pw;
+          const y = pad.t + ph * (1 - f.goal_dist_cm / maxD);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      if (ghostRollout?.frames?.length) plotDist(ghostRollout.frames, '#c084fc');
+      plotDist(frames, '#38bdf8');
+
+      // Current step marker
+      const cx = pad.l + (currentStep / Math.max(1, frames.length - 1)) * pw;
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, h - pad.b); ctx.stroke();
+    }
+
+    function applyFrame(idx) {
+      if (!currentRollout || !currentRollout.frames.length) return;
+      currentStep = Math.max(0, Math.min(idx, currentRollout.frames.length - 1));
+      const f = currentRollout.frames[currentStep];
+
+      for (const [gid, pose] of Object.entries(f.geoms)) {
+        const mesh = geomMeshes.get(gid);
+        if (!mesh) continue;
+        mesh.position.set(pose[0], pose[1], pose[2]);
+        mesh.quaternion.set(pose[3], pose[4], pose[5], pose[6]);
+      }
+
+      // Ghost overlay update
+      const duelOn = Boolean(ghostRollout && ghostRollout.frames.length);
+      document.getElementById('hudGhostLine').style.display = duelOn ? 'block' : 'none';
+      document.getElementById('ghostControllerBadge').style.display = duelOn ? 'inline-block' : 'none';
+      ghostTrailLine.visible = duelOn && showTrail;
+
+      for (const m of ghostMeshes.values()) m.visible = duelOn;
+      if (duelOn) {
+        const gf = ghostRollout.frames[Math.min(currentStep, ghostRollout.frames.length - 1)];
+        for (const [gid, pose] of Object.entries(gf.geoms)) {
+          const gMesh = ghostMeshes.get(gid);
+          if (!gMesh) continue;
+          gMesh.position.set(pose[0], pose[1], pose[2]);
+          gMesh.quaternion.set(pose[3], pose[4], pose[5], pose[6]);
+        }
+        if (showTrail) {
+          const gCount = Math.min(currentStep + 1, MAX_TRAIL);
+          for (let i = 0; i < gCount; i++) {
+            const gp = ghostRollout.frames[Math.min(i, ghostRollout.frames.length - 1)].grip_pos;
+            ghostTrailPositions[i * 3] = gp[0];
+            ghostTrailPositions[i * 3 + 1] = gp[1];
+            ghostTrailPositions[i * 3 + 2] = gp[2];
+          }
+          ghostTrailGeo.setDrawRange(0, gCount);
+          ghostTrailGeo.attributes.position.needsUpdate = true;
+        }
+        let gRet = 0;
+        for (let i = 1; i <= currentStep; i++) gRet += ghostRollout.frames[Math.min(i, ghostRollout.frames.length - 1)].reward;
+        document.getElementById('hudGhostDist').textContent = `${gf.goal_dist_cm.toFixed(2)} cm`;
+        document.getElementById('hudGhostReturn').textContent = gRet.toFixed(2);
+      }
+
+      // Target Sphere
+      targetGroup.position.set(f.desired_goal[0], f.desired_goal[1], f.desired_goal[2]);
+      const col = f.is_success ? '#10b981' : '#f59e0b';
+      targetCore.material.color.set(col);
+      targetCore.material.emissive.set(col);
+      targetAura.material.color.set(col);
+
+      // Action Force Arrow
+      const av = new THREE.Vector3(f.action[0], f.action[1], f.action[2]);
+      const mag = av.length();
+      actionArrow.visible = showForce && mag > 0.02;
+      if (actionArrow.visible) {
+        actionArrow.position.set(f.grip_pos[0], f.grip_pos[1], f.grip_pos[2]);
+        actionArrow.setDirection(av.normalize());
+        actionArrow.setLength(0.05 + mag * 0.12, 0.025, 0.014);
+      }
+
+      // Primary EE trail
+      trailLine.visible = showTrail;
+      if (showTrail) {
+        const count = Math.min(currentStep + 1, MAX_TRAIL);
+        for (let i = 0; i < count; i++) {
+          const gp = currentRollout.frames[i].grip_pos;
+          trailPositions[i * 3] = gp[0];
+          trailPositions[i * 3 + 1] = gp[1];
+          trailPositions[i * 3 + 2] = gp[2];
+        }
+        trailGeo.setDrawRange(0, count);
+        trailGeo.attributes.position.needsUpdate = true;
+      }
+
+      let cumRet = 0;
+      for (let i = 1; i <= currentStep; i++) cumRet += currentRollout.frames[i].reward;
+
+      document.getElementById('hudTask').textContent = currentRollout.env_id;
+      const badge = document.getElementById('hudStatus');
+      badge.textContent = f.is_success ? 'SUCCESS' : 'TRACKING';
+      badge.className = 'hud-badge ' + (f.is_success ? 'badge-ok' : 'badge-seek');
+      document.getElementById('hudStep').textContent = `${f.step} / ${currentRollout.summary.steps}`;
+      document.getElementById('hudReturn').textContent = cumRet.toFixed(2);
+      document.getElementById('hudDist').textContent = `${f.goal_dist_cm.toFixed(2)} cm`;
+      document.getElementById('hudSpeed').textContent = `${(f.ee_speed_mps || 0).toFixed(2)} m/s`;
+      document.getElementById('hudGrip').textContent = `[${f.grip_pos.map(v => v.toFixed(2)).join(', ')}]`;
+
+      const scrubber = document.getElementById('frameScrubber');
+      scrubber.max = String(currentRollout.frames.length - 1);
+      scrubber.value = String(currentStep);
+      document.getElementById('scrubberLabel').textContent = `t = ${f.step}`;
+
+      f.action.forEach((a, i) => {
+        document.getElementById(`act${i}`).textContent = a.toFixed(2);
+        const pct = Math.max(0, Math.min(100, (a + 1) * 50));
+        const fill = document.getElementById(`bar${i}`);
+        fill.style.width = `${pct}%`;
+        fill.style.background = a >= 0 ? '#38bdf8' : '#f59e0b';
+      });
+
+      document.getElementById('jointGrid').innerHTML = Object.entries(f.joints)
+        .map(([k, v]) => `<div class="joint-chip"><span>${k}</span><span>${v.toFixed(3)}</span></div>`)
+        .join('');
+
+      drawSparkline();
+    }
+
+    function _parseCtrlParam(val, prefix = '') {
+      if (val === 'ik') return { [`controller${prefix}`]: 'ik' };
+      const [algo, path] = val.split('|');
+      return {
+        [`controller${prefix}`]: 'model',
+        [`algo${prefix}`]: algo,
+        [`model_path${prefix}`]: path,
+      };
+    }
+
+    async function runSimulation() {
+      const btn = document.getElementById('runSimBtn');
+      btn.textContent = 'Running MuJoCo Physics...';
+      btn.disabled = true;
+      try {
+        const envId = document.getElementById('simTaskSelect').value;
+        const seed = document.getElementById('simSeedInput').value;
+        const ctrlA = document.getElementById('simControllerSelect').value;
+        const duelOn = document.getElementById('duelToggle').checked;
+        const ctrlB = document.getElementById('ghostControllerSelect').value;
+
+        await loadScene(envId);
+
+        const params = new URLSearchParams({
+          env_id: envId,
+          seed,
+          mass_scale: document.getElementById('massSlider').value,
+          friction_scale: document.getElementById('fricSlider').value,
+          obs_noise: document.getElementById('noiseSlider').value,
+        });
+        if (document.getElementById('customGoalToggle').checked) {
+          params.set('goal_x', document.getElementById('gxSlider').value);
+          params.set('goal_y', document.getElementById('gySlider').value);
+          params.set('goal_z', document.getElementById('gzSlider').value);
+        }
+
+        if (duelOn) {
+          Object.entries(_parseCtrlParam(ctrlA, '_a')).forEach(([k, v]) => params.set(k, v));
+          Object.entries(_parseCtrlParam(ctrlB, '_b')).forEach(([k, v]) => params.set(k, v));
+          const res = await fetch(`/api/duel?${params.toString()}`);
+          const duel = await res.json();
+          if (duel.error) throw new Error(duel.error);
+          currentRollout = duel.primary;
+          ghostRollout = duel.ghost;
+          document.getElementById('ghostControllerBadge').textContent = `Ghost: ${ghostRollout.controller}`;
+        } else {
+          Object.entries(_parseCtrlParam(ctrlA, '')).forEach(([k, v]) => params.set(k, v));
+          const res = await fetch(`/api/rollout?${params.toString()}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+          currentRollout = data;
+          ghostRollout = null;
+        }
+
+        document.getElementById('rolloutControllerBadge').textContent = currentRollout.controller;
+        currentStep = 0;
+        isPlaying = true;
+        document.getElementById('playPauseBtn').textContent = 'Pause';
+        applyFrame(0);
+      } catch (err) {
+        alert('Simulation error: ' + err.message);
+      } finally {
+        btn.textContent = 'Simulate Real MuJoCo Episode in 3D';
+        btn.disabled = false;
+      }
+    }
+
+    // Viewport Controls
+    const CAM_PRESETS = {
+      studio: { pos: [2.42, 1.48, -1.18], target: [1.14, 0.54, -0.75] },
+      front: { pos: [2.35, 0.85, -0.75], target: [1.18, 0.52, -0.75] },
+      top: { pos: [1.30, 2.35, -0.75], target: [1.28, 0.45, -0.75] },
+      gripper: { pos: [1.68, 0.88, -0.32], target: [1.30, 0.48, -0.75] },
+    };
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = CAM_PRESETS[btn.dataset.cam];
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+      });
+    });
+
+    document.getElementById('toggleBloomBtn').addEventListener('click', (e) => {
+      showBloom = !showBloom; e.target.classList.toggle('active', showBloom);
+    });
+    document.getElementById('toggleTrailBtn').addEventListener('click', (e) => {
+      showTrail = !showTrail; e.target.classList.toggle('active', showTrail); applyFrame(currentStep);
+    });
+    document.getElementById('toggleForceBtn').addEventListener('click', (e) => {
+      showForce = !showForce; e.target.classList.toggle('active', showForce); applyFrame(currentStep);
+    });
+    document.getElementById('toggleZoneBtn').addEventListener('click', (e) => {
+      showZone = !showZone; workspaceGroup.visible = showZone; e.target.classList.toggle('active', showZone);
+    });
+    document.getElementById('toggleOrbitBtn').addEventListener('click', (e) => {
+      autoOrbit = !autoOrbit; controls.autoRotate = autoOrbit; controls.autoRotateSpeed = 1.6;
+      e.target.classList.toggle('active', autoOrbit);
+    });
+
+    document.getElementById('captureBtn').addEventListener('click', () => {
+      if (showBloom) composer.render(); else renderer.render(scene, camera);
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fetch_studio_step${currentStep}.png`;
+      a.click();
+    });
+
+    document.getElementById('duelToggle').addEventListener('change', (e) => {
+      document.getElementById('ghostPickerWrap').style.display = e.target.checked ? 'flex' : 'none';
+    });
+    document.getElementById('customGoalToggle').addEventListener('change', (e) => {
+      document.getElementById('customGoalBox').style.display = e.target.checked ? 'flex' : 'none';
+    });
+    ['gxSlider', 'gySlider', 'gzSlider'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        const gx = Number(document.getElementById('gxSlider').value);
+        const gy = Number(document.getElementById('gySlider').value);
+        const gz = Number(document.getElementById('gzSlider').value);
+        document.getElementById('gxVal').textContent = gx.toFixed(2);
+        document.getElementById('gyVal').textContent = gy.toFixed(2);
+        document.getElementById('gzVal').textContent = gz.toFixed(2);
+        if (document.getElementById('customGoalToggle').checked) {
+          targetGroup.position.set(gx, gy, gz);
+        }
+      });
+    });
+
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      document.getElementById('playPauseBtn').textContent = isPlaying ? 'Pause' : 'Play';
+    });
+    document.getElementById('stepBackBtn').addEventListener('click', () => {
+      isPlaying = false; document.getElementById('playPauseBtn').textContent = 'Play'; applyFrame(currentStep - 1);
+    });
+    document.getElementById('stepFwdBtn').addEventListener('click', () => {
+      isPlaying = false; document.getElementById('playPauseBtn').textContent = 'Play'; applyFrame(currentStep + 1);
+    });
+    document.getElementById('frameScrubber').addEventListener('input', (e) => {
+      isPlaying = false; document.getElementById('playPauseBtn').textContent = 'Play'; applyFrame(Number(e.target.value));
+    });
+    ['massSlider', 'fricSlider', 'noiseSlider'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        document.getElementById('massVal').textContent = `${Number(document.getElementById('massSlider').value).toFixed(2)}x`;
+        document.getElementById('fricVal').textContent = `${Number(document.getElementById('fricSlider').value).toFixed(1)}x`;
+        document.getElementById('noiseVal').textContent = `${Number(document.getElementById('noiseSlider').value).toFixed(3)}m`;
+      });
+    });
+    document.getElementById('runSimBtn').addEventListener('click', runSimulation);
+
+    // --- Learning Curves Canvas + Hover Tooltip ---
+    function drawLearningChart() {
+      const c = document.getElementById('learningCanvas');
+      if (!c || c.clientWidth <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = c.clientWidth, h = c.clientHeight;
+      c.width = w * dpr; c.height = h * dpr;
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const envId = document.getElementById('envAnalyticsSelect').value;
+      const stat = document.getElementById('statSelect').value;
+      const variants = overviewData?.environments?.[envId]?.variants || [];
+      lastLearningPlotMeta = null;
+
+      if (!variants.length) {
+        ctx.fillStyle = '#94a3b8'; ctx.font = '14px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('No evaluation curves found for this task yet.', w / 2, h / 2);
+        return;
+      }
+
+      const pad = { l: 54, r: 22, t: 28, b: 42 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const maxStep = Math.max(...variants.map(v => v.max_steps), 1);
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px monospace';
+      for (let i = 0; i <= 5; i++) {
+        const yVal = i * 0.2;
+        const y = pad.t + ph * (1 - yVal);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.fillText(`${Math.round(yVal * 100)}%`, pad.l - 8, y + 4);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const sVal = Math.round((maxStep * i) / 4);
+        const x = pad.l + (pw * i) / 4;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillText(sVal >= 1000 ? `${(sVal / 1000).toFixed(0)}k` : String(sVal), x, h - pad.b + 18);
+      }
+
+      variants.forEach((v, idx) => {
+        const color = PALETTE[idx % PALETTE.length];
+        const ys = stat === 'iqm' ? v.iqm_curve : v.mean_curve;
+        const xs = v.timesteps.map(t => pad.l + (t / maxStep) * pw);
+
+        ctx.fillStyle = color + '28';
+        ctx.beginPath();
+        xs.forEach((x, i) => {
+          const y = pad.t + ph * (1 - v.ci_high[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        for (let i = xs.length - 1; i >= 0; i--) ctx.lineTo(xs[i], pad.t + ph * (1 - v.ci_low[i]));
+        ctx.closePath(); ctx.fill();
+
+        ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath();
+        xs.forEach((x, i) => {
+          const y = pad.t + ph * (1 - ys[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+
+      let lx = pad.l + 10;
+      const ly = pad.t - 8;
+      variants.forEach((v, idx) => {
+        const color = PALETTE[idx % PALETTE.length];
+        ctx.fillStyle = color; ctx.fillRect(lx, ly - 8, 12, 4);
+        ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'left';
+        const label = `${v.variant} (n=${v.n_seeds})`;
+        ctx.fillText(label, lx + 17, ly - 3);
+        lx += ctx.measureText(label).width + 32;
+      });
+      lastLearningPlotMeta = { pad, pw, ph, maxStep, variants, stat };
+    }
+
+    const learningCanvas = document.getElementById('learningCanvas');
+    const learningTooltip = document.getElementById('learningTooltip');
+    learningCanvas.addEventListener('mousemove', (e) => {
+      if (!lastLearningPlotMeta) return;
+      const rect = learningCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const { pad, pw, maxStep, variants, stat } = lastLearningPlotMeta;
+      if (mx < pad.l || mx > pad.l + pw) { learningTooltip.style.display = 'none'; return; }
+      const targetStep = ((mx - pad.l) / pw) * maxStep;
+      const rows = variants.map((v, idx) => {
+        let bestI = 0, bestD = Infinity;
+        v.timesteps.forEach((t, i) => { const d = Math.abs(t - targetStep); if (d < bestD) { bestD = d; bestI = i; } });
+        const val = (stat === 'iqm' ? v.iqm_curve : v.mean_curve)[bestI];
+        return `<div style="color:${PALETTE[idx % PALETTE.length]}">${v.variant}: ${(val * 100).toFixed(1)}% (${v.timesteps[bestI].toLocaleString()} steps)</div>`;
+      }).join('');
+      learningTooltip.innerHTML = rows;
+      learningTooltip.style.display = 'block';
+      learningTooltip.style.left = `${Math.min(rect.width - 230, mx + 14)}px`;
+      learningTooltip.style.top = '18px';
+    });
+    learningCanvas.addEventListener('mouseleave', () => { learningTooltip.style.display = 'none'; });
+
+    function renderAnalyticsForEnv() {
+      const envId = document.getElementById('envAnalyticsSelect').value;
+      const variants = overviewData?.environments?.[envId]?.variants || [];
+      const body = document.getElementById('leaderboardBody');
+
+      body.innerHTML = variants.length ? variants.map((v, idx) => `
+        <tr>
+          <td class="mono"><span style="color:${PALETTE[idx % PALETTE.length]};">●</span> ${v.variant}</td>
+          <td class="mono">${v.n_seeds}</td>
+          <td class="mono">${(v.final_success_mean * 100).toFixed(1)}% ± ${(v.final_success_std * 100).toFixed(1)}%</td>
+          <td class="mono">${(v.final_success_iqm * 100).toFixed(1)}%</td>
+          <td class="mono">${(v.best_success_mean * 100).toFixed(1)}%</td>
+          <td class="mono">${v.steps_to_80pct ? v.steps_to_80pct.toLocaleString() : '—'}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" style="color:var(--muted); text-align:center;">No evaluated runs yet.</td></tr>';
+
+      const mdSummary = (overviewData?.summary_tables || []).find(t => t.name.startsWith(envId) && t.name.endsWith('.md'));
+      document.getElementById('summaryTablePreview').innerHTML = mdSummary
+        ? `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${mdSummary.path}</div><pre class="code-box">${mdSummary.content}</pre>`
+        : '';
+      drawLearningChart();
+    }
+
+    // --- Multi-Report OOD Robustness Charts ---
+    function renderRobustness() {
+      const sel = document.getElementById('robustnessSelect');
+      const reports = overviewData?.robustness_reports || [];
+      const chartsGrid = document.getElementById('robustnessChartsGrid');
+      const tablesDiv = document.getElementById('robustnessTablesContainer');
+
+      if (!reports.length) {
+        sel.innerHTML = '<option>No reports found</option>';
+        chartsGrid.innerHTML = '';
+        tablesDiv.innerHTML = '<div class="empty-state">No robustness JSON reports found in results/.</div>';
+        return;
+      }
+
+      const sweepKeys = Object.keys(reports[0].data.sweeps || {});
+      chartsGrid.innerHTML = sweepKeys.map(sk => `
+        <div class="media-card" style="padding:12px;">
+          <div style="font-size:12px; font-weight:700; margin-bottom:6px;">${sk.replace(/_/g, ' ').toUpperCase()}</div>
+          <canvas id="robChart_${sk}" class="rob-canvas"></canvas>
+        </div>
+      `).join('');
+
+      requestAnimationFrame(() => {
+        sweepKeys.forEach(sk => {
+          const c = document.getElementById(`robChart_${sk}`);
+          if (!c || c.clientWidth <= 0) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = c.clientWidth, h = c.clientHeight;
+          c.width = w * dpr; c.height = h * dpr;
+          const ctx = c.getContext('2d');
+          ctx.scale(dpr, dpr);
+          const pad = { l: 42, r: 14, t: 28, b: 32 };
+          const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+          ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+          ctx.fillStyle = '#94a3b8'; ctx.font = '10px monospace';
+          for (let i = 0; i <= 4; i++) {
+            const yv = i * 0.25;
+            const y = pad.t + ph * (1 - yv);
+            ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+            ctx.textAlign = 'right'; ctx.fillText(`${Math.round(yv * 100)}%`, pad.l - 6, y + 3);
+          }
+
+          let lx = pad.l;
+          reports.forEach((rep, rIdx) => {
+            const entries = rep.data.sweeps?.[sk];
+            if (!entries?.length) return;
+            const color = PALETTE[rIdx % PALETTE.length];
+            ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
+            entries.forEach((e, i) => {
+              const x = pad.l + (i / Math.max(1, entries.length - 1)) * pw;
+              const y = pad.t + ph * (1 - e.success_rate);
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              if (rIdx === 0) {
+                ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
+                ctx.fillText(String(e.level), x, h - pad.b + 16);
+              }
+            });
+            ctx.stroke();
+
+            entries.forEach((e, i) => {
+              const x = pad.l + (i / Math.max(1, entries.length - 1)) * pw;
+              const y = pad.t + ph * (1 - e.success_rate);
+              ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+            });
+
+            ctx.fillStyle = color; ctx.fillRect(lx, 10, 10, 3);
+            ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'left';
+            const tag = `${rep.data.env_id.replace('Fetch', '').replace('-v4', '')}:${rep.data.policy_label}`;
+            ctx.fillText(tag, lx + 14, 14);
+            lx += ctx.measureText(tag).width + 24;
+          });
+        });
+      });
+
+      const idx = Math.max(0, Math.min(Number(sel.value || 0), reports.length - 1));
+      const report = reports[idx].data;
+      tablesDiv.innerHTML = `
+        <div style="margin-bottom:10px; font-size:12.5px; color:var(--muted);">
+          Selected Detail: <strong>${report.env_id}</strong> · ${report.policy_label} · Nominal Success:
+          <span style="color:var(--accent-2); font-family:var(--font-mono); font-weight:700;">${(report.nominal.success_rate * 100).toFixed(1)}%</span>
+        </div>
+        <div class="media-grid">
+          ${Object.entries(report.sweeps || {}).map(([name, entries]) => `
+            <div class="media-card" style="padding:11px;">
+              <div style="font-size:12px; font-weight:700; margin-bottom:7px;">${name.replace(/_/g, ' ').toUpperCase()}</div>
+              <table>
+                <thead><tr><th>Level</th><th>Success</th><th>Mean Dist</th><th>Return</th></tr></thead>
+                <tbody>
+                  ${entries.map(e => `
+                    <tr>
+                      <td class="mono">${e.level}</td>
+                      <td class="mono" style="color:${e.success_rate >= 0.7 ? '#34d399' : '#fbbf24'};">${(e.success_rate * 100).toFixed(1)}%</td>
+                      <td class="mono">${(e.mean_final_goal_dist * 100).toFixed(1)} cm</td>
+                      <td class="mono">${e.mean_return.toFixed(1)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // --- Live Training & Eval Job Studio ---
+    let jobPollTimer = null;
+    async function pollJobStatus() {
+      const res = await fetch('/api/jobs/status');
+      const st = await res.json();
+      const badge = document.getElementById('jobStatusBadge');
+      badge.textContent = st.status;
+      badge.style.color = st.status === 'running' ? '#38bdf8' : (st.status === 'completed' ? '#34d399' : '#fbbf24');
+      document.getElementById('jobElapsedBadge').textContent = st.elapsed_sec != null ? `${st.elapsed_sec}s` : '—';
+      document.getElementById('stopJobBtn').style.display = st.status === 'running' ? 'block' : 'none';
+      if (st.logs && st.logs.length) {
+        const box = document.getElementById('jobLogBox');
+        box.textContent = `$ ${st.command}\n\n` + st.logs.join('\n');
+        box.scrollTop = box.scrollHeight;
+      }
+      if (st.status !== 'running' && jobPollTimer) {
+        clearInterval(jobPollTimer);
+        jobPollTimer = null;
+        await loadOverview();
+      }
+    }
+    function ensurePolling() {
+      if (!jobPollTimer) jobPollTimer = setInterval(pollJobStatus, 1500);
+      pollJobStatus();
+    }
+
+    document.getElementById('startTrainBtn').addEventListener('click', async () => {
+      const res = await fetch('/api/jobs/train', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          env_id: document.getElementById('jobTrainEnv').value,
+          algo: document.getElementById('jobTrainAlgo').value,
+          steps: Number(document.getElementById('jobTrainSteps').value),
+          seed: Number(document.getElementById('jobTrainSeed').value),
+          n_envs: Number(document.getElementById('jobTrainEnvs').value),
+          her: document.getElementById('jobTrainHer').checked,
+          curriculum: document.getElementById('jobTrainCurr').checked,
+          domain_rand: document.getElementById('jobTrainDr').checked,
+        }),
+      });
+      const out = await res.json();
+      if (out.error) alert(out.error); else ensurePolling();
+    });
+
+    async function launchEvalJob(robustness) {
+      const pol = document.getElementById('jobEvalPolicy').value;
+      const body = {
+        env_id: document.getElementById('jobEvalEnv').value,
+        episodes: Number(document.getElementById('jobEvalEps').value),
+        robustness,
+        record_gif: !robustness,
+        mode: pol === 'ik' ? 'ik' : 'model',
+      };
+      if (pol !== 'ik') {
+        const [algo, path] = pol.split('|');
+        body.algo = algo; body.model_path = path;
+      }
+      const res = await fetch('/api/jobs/evaluate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const out = await res.json();
+      if (out.error) alert(out.error); else ensurePolling();
+    }
+    document.getElementById('startRobBtn').addEventListener('click', () => launchEvalJob(true));
+    document.getElementById('startGifBtn').addEventListener('click', () => launchEvalJob(false));
+    document.getElementById('stopJobBtn').addEventListener('click', async () => {
+      await fetch('/api/jobs/stop', { method: 'POST' });
+      pollJobStatus();
+    });
+
+    async function loadOverview() {
+      const res = await fetch('/api/overview');
+      overviewData = await res.json();
+
+      const k = overviewData.kpis;
+      const kpis = [
+        { label: 'Tasks Evaluated', val: k.environments_trained, sub: 'Fetch Manipulation' },
+        { label: 'Seed Runs', val: k.total_seed_runs, sub: 'Multi-Seed Aggregated' },
+        { label: 'Total Steps Logged', val: k.total_timesteps.toLocaleString(), sub: 'MuJoCo Physics Steps' },
+        { label: 'Best Success Rate', val: `${(k.best_success_rate * 100).toFixed(1)}%`, sub: 'Peak Eval Policy' },
+        { label: 'Saved Checkpoints', val: k.checkpoints_available, sub: 'Loadable in 3D Twin' },
+        { label: 'Robustness & Media', val: `${k.robustness_reports} / ${k.media_outputs}`, sub: 'JSON Sweeps / Plots+GIFs' },
+      ];
+      document.getElementById('kpiGrid').innerHTML = kpis.map(item => `
+        <div class="kpi-card">
+          <div class="kpi-label">${item.label}</div>
+          <div class="kpi-value">${item.val}</div>
+          <div class="kpi-sub">${item.sub}</div>
+        </div>
+      `).join('');
+
+      const ckptOpts = '<option value="ik">Analytical IK + FSM Baseline</option>' +
+        overviewData.checkpoints.map(c =>
+          `<option value="${c.algo}|${c.path}">${c.env_id} · ${c.variant}/${c.seed} (${c.file})</option>`
+        ).join('');
+      ['simControllerSelect', 'ghostControllerSelect', 'jobEvalPolicy'].forEach(id => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = ckptOpts;
+        if ([...el.options].some(o => o.value === prev)) el.value = prev;
+      });
+
+      const envSel = document.getElementById('envAnalyticsSelect');
+      const envKeys = Object.keys(overviewData.environments);
+      envSel.innerHTML = envKeys.length
+        ? envKeys.map(e => `<option value="${e}">${e}</option>`).join('')
+        : '<option value="FetchReach-v4">FetchReach-v4</option>';
+      renderAnalyticsForEnv();
+
+      const robSel = document.getElementById('robustnessSelect');
+      robSel.innerHTML = (overviewData.robustness_reports || []).map((r, i) =>
+        `<option value="${i}">${r.data.env_id} — ${r.data.policy_label} (${r.file})</option>`
+      ).join('');
+      renderRobustness();
+
+      const mediaGrid = document.getElementById('mediaGrid');
+      const media = overviewData.media_files || [];
+      mediaGrid.innerHTML = media.length ? media.map(m => `
+        <div class="media-card">
+          ${m.kind === 'mp4'
+            ? `<video src="/api/file?path=${encodeURIComponent(m.path)}" controls loop muted></video>`
+            : `<img src="/api/file?path=${encodeURIComponent(m.path)}" alt="${m.name}" />`}
+          <div class="media-meta"><span>${m.name}</span><span>${m.size_kb} KB</span></div>
+        </div>
+      `).join('') : '<div class="empty-state">No PNG/GIF/MP4 files in results/ yet.</div>';
+
+      document.getElementById('checkpointsBody').innerHTML = overviewData.checkpoints.length
+        ? overviewData.checkpoints.map(c => `
+          <tr>
+            <td>${c.env_id}</td><td class="mono">${c.variant}</td><td class="mono">${c.seed}</td>
+            <td class="mono">${c.file}</td><td class="mono">${c.algo.toUpperCase()}</td><td class="mono">${c.size_kb} KB</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" style="color:var(--muted); text-align:center;">No saved .zip checkpoints yet.</td></tr>';
+
+      const pSel = document.getElementById('presetSelect');
+      const presets = overviewData.presets || [];
+      pSel.innerHTML = presets.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+      document.getElementById('presetCode').textContent = presets[0]?.content || '';
+      pSel.onchange = () => {
+        document.getElementById('presetCode').textContent = presets[Number(pSel.value)]?.content || '';
+      };
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'tab-learning') drawLearningChart();
+        if (btn.dataset.tab === 'tab-robustness') renderRobustness();
+      });
+    });
+
+    document.getElementById('envAnalyticsSelect').addEventListener('change', renderAnalyticsForEnv);
+    document.getElementById('statSelect').addEventListener('change', renderAnalyticsForEnv);
+    document.getElementById('robustnessSelect').addEventListener('change', renderRobustness);
+    document.getElementById('refreshBtn').addEventListener('click', loadOverview);
+
+    let lastTime = performance.now(), fpsFrames = 0, fpsTimer = 0;
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      fpsFrames++; fpsTimer += dt;
+      if (fpsTimer >= 0.5) {
+        document.getElementById('fpsBadge').textContent = `${Math.round(fpsFrames / fpsTimer)} FPS`;
+        fpsFrames = 0; fpsTimer = 0;
+      }
+
+      const pulse = 1.0 + 0.14 * Math.sin(now * 0.005);
+      targetAura.scale.setScalar(pulse);
+      scanRing.rotation.z = now * 0.0005;
+
+      if (isPlaying && currentRollout && currentRollout.frames.length > 1) {
+        const speed = Number(document.getElementById('speedSelect').value || 1);
+        playAccumulator += dt * 15 * speed;
+        if (playAccumulator >= 1) {
+          const advance = Math.floor(playAccumulator);
+          playAccumulator -= advance;
+          applyFrame((currentStep + advance) % currentRollout.frames.length);
+        }
+      }
+
+      controls.update();
+      if (showBloom) composer.render();
+      else renderer.render(scene, camera);
+    }
+
+    resizeRenderer();
+    await loadOverview();
+    await runSimulation();
+    pollJobStatus();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

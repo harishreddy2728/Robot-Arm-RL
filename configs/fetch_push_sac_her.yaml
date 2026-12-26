@@ -1,0 +1,41 @@
+env:
+  env_id: FetchPush-v4
+  n_envs: 4
+  vec_env_type: dummy
+  reward_type: sparse
+
+algo:
+  name: sac
+  learning_rate: 0.001
+  batch_size: 512
+  buffer_size: 1000000
+  learning_starts: 2000
+  gamma: 0.98
+  tau: 0.05
+  train_freq: 1
+  gradient_steps: 2
+  ent_coef: auto
+  net_arch: [256, 256, 256]
+
+her:
+  enabled: true
+  n_sampled_goal: 4
+  goal_selection_strategy: future
+
+wrappers:
+  action_smoothing: 0.0
+  reward_shaping_weight: 0.0
+  reward_shaping_final_weight: 0.0
+  obs_noise_std: 0.0
+  domain_randomization: false
+  curriculum: false
+  use_images: false
+
+train:
+  total_timesteps: 500000
+  seed: 0
+  eval_freq: 10000
+  eval_episodes: 20
+  checkpoint_freq: 100000
+  out_dir: runs
+  device: auto

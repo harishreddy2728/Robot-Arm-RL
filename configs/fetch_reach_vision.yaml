@@ -1,0 +1,43 @@
+env:
+  env_id: FetchReach-v4
+  n_envs: 2
+  vec_env_type: dummy
+  reward_type: sparse
+
+algo:
+  name: sac
+  learning_rate: 0.0003
+  batch_size: 128
+  buffer_size: 50000
+  learning_starts: 1000
+  gamma: 0.95
+  tau: 0.05
+  train_freq: 1
+  gradient_steps: 1
+  ent_coef: auto
+  net_arch: [256, 256]
+  features_dim: 256
+
+her:
+  enabled: true
+  n_sampled_goal: 4
+  goal_selection_strategy: future
+
+wrappers:
+  use_images: true
+  image_size: 84
+  action_smoothing: 0.0
+  reward_shaping_weight: 0.0
+  reward_shaping_final_weight: 0.0
+  obs_noise_std: 0.0
+  domain_randomization: false
+  curriculum: false
+
+train:
+  total_timesteps: 100000
+  seed: 0
+  eval_freq: 10000
+  eval_episodes: 15
+  checkpoint_freq: 50000
+  out_dir: runs
+  device: auto
